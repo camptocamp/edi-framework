@@ -2,8 +2,9 @@
 # @author Simone Orsi <simone.orsi@camptocamp.com>
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 
+from odoo_test_helper import FakeModelLoader
+
 from odoo.exceptions import ValidationError
-from odoo.orm.model_classes import add_to_registry
 from odoo.tests import new_test_user, tagged
 
 from odoo.addons.edi_core_oca.tests.common import EDIBackendCommonTestCase
@@ -39,13 +40,12 @@ class TestLockOutput(EDIBackendCommonTestCase):
     @classmethod
     def _setup_fake_models(cls):
         """Add the test model to the registry, removed on cleanup."""
+        cls.loader = FakeModelLoader(cls.env, cls.__module__)
+        cls.loader.backup_registry()
         from .fake_models import EDILockOutputConsumerTest
 
-        model_name = EDILockOutputConsumerTest._name
-        add_to_registry(cls.registry, EDILockOutputConsumerTest)
-        cls.registry._setup_models__(cls.env.cr, [model_name])
-        cls.registry.init_models(cls.env.cr, [model_name], {"models_to_check": True})
-        cls.addClassCleanup(cls.registry.__delitem__, model_name)
+        cls.loader.update_registry((EDILockOutputConsumerTest,))
+        cls.addClassCleanup(cls.loader.restore_registry)
 
     def _exchange(self, state, exchange_type=None, record=None):
         """Create an exchange of the record in `state`."""
