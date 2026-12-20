@@ -24,10 +24,13 @@ class EDIPayloadOutput(models.Model):
     res_id = fields.Integer(required=True, index=True)
     payload = fields.Json(default=dict)
 
-    _record_uniq = models.Constraint(
-        "unique(model_id, res_id)",
-        "Only one exported payload is allowed per record.",
-    )
+    _sql_constraints = [
+        (
+            "record_uniq",
+            "unique(model_id, res_id)",
+            "Only one exported payload is allowed per record.",
+        )
+    ]
 
     @api.model
     def _find_for_record(self, record):
