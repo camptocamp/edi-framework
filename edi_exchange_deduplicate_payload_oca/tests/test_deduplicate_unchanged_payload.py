@@ -5,10 +5,12 @@
 import json
 from unittest.mock import patch
 
-from odoo.orm.model_classes import add_to_registry
+from odoo_test_helper import FakeModelLoader
+
 from odoo.tests import tagged
 
 from odoo.addons.edi_core_oca.tests.common import EDIBackendCommonTestCase
+from odoo.addons.edi_core_oca.tests.fake_models import EdiTestExecution
 
 UNCHANGED_MSG = "Nothing to send: payload already exported. Marked as obsolete."
 
@@ -32,17 +34,27 @@ class TestDeduplicateUnchangedPayload(EDIBackendCommonTestCase):
             }
         )
         cls.execution = cls.env["edi.framework.test.execution"]
+        # On 18.0 the handlers are not set by the common test case.
+        execution_model = cls.env["ir.model"]._get("edi.framework.test.execution")
+        cls.exchange_type_out.write(
+            {
+                "generate_model_id": execution_model.id,
+                "send_model_id": execution_model.id,
+                "output_validate_model_id": execution_model.id,
+            }
+        )
 
     @classmethod
     def _setup_fake_models(cls):
         """Add the test consumer model to the registry, removed on cleanup."""
+        cls.loader = FakeModelLoader(cls.env, cls.__module__)
+        cls.loader.backup_registry()
         from .fake_models import EDIDeduplicatePayloadConsumerTest
 
-        model_name = EDIDeduplicatePayloadConsumerTest._name
-        add_to_registry(cls.registry, EDIDeduplicatePayloadConsumerTest)
-        cls.registry._setup_models__(cls.env.cr, [model_name])
-        cls.registry.init_models(cls.env.cr, [model_name], {"models_to_check": True})
-        cls.addClassCleanup(cls.registry.__delitem__, model_name)
+        cls.loader.update_registry(
+            (EdiTestExecution, EDIDeduplicatePayloadConsumerTest)
+        )
+        cls.addClassCleanup(cls.loader.restore_registry)
 
     def setUp(self):
         super().setUp()

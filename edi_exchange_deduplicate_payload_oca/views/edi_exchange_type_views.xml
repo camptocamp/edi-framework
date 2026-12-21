@@ -13,7 +13,7 @@
             ref="edi_exchange_deduplicate_oca.edi_exchange_type_view_form_inherit"
         />
         <field name="arch" type="xml">
-            <field name="deduplicate_on_exchange" position="after">
+            <field name="deduplicate_on_send" position="after">
                 <field
                     name="deduplicate_unchanged_payload"
                     invisible="direction != 'output'"
