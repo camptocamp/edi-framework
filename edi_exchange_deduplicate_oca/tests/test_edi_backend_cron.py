@@ -33,8 +33,7 @@ class EDIBackendTestCronDeduplicationCase(EDIBackendTestCronCase):
         for record in records:
             self.assertEqual(record.edi_exchange_state, "cancelled")
         self.assertEqual(record1_3.edi_exchange_state, "output_sent")
-        with self.enter_registry_test_mode():
-            self.env.ref("base.autovacuum_job").method_direct_trigger()
+        self.env["edi.exchange.record"]._gc_delete_obsolete_records()
         for record in records:
             self.assertFalse(record.exists())
         self.assertTrue(record1_3.exists())
@@ -52,8 +51,7 @@ class EDIBackendTestCronDeduplicationCase(EDIBackendTestCronCase):
             "test_csv_output", {"model": self.partner._name, "res_id": self.partner.id}
         )
         self.assertEqual(self.record1.edi_exchange_state, "cancelled")
-        with self.enter_registry_test_mode():
-            self.env.ref("base.autovacuum_job").method_direct_trigger()
+        self.env["edi.exchange.record"]._gc_delete_obsolete_records()
         self.assertTrue(self.record1.exists())
 
     def test_delete_keeps_manually_cancelled(self):
@@ -70,7 +68,6 @@ class EDIBackendTestCronDeduplicationCase(EDIBackendTestCronCase):
             )
             records |= record
         dedup, manual = records
-        with self.enter_registry_test_mode():
-            self.env.ref("base.autovacuum_job").method_direct_trigger()
+        self.env["edi.exchange.record"]._gc_delete_obsolete_records()
         self.assertFalse(dedup.exists())
         self.assertTrue(manual.exists())

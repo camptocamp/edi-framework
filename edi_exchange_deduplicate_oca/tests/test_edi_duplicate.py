@@ -6,7 +6,8 @@
 
 import base64
 
-from odoo.orm.model_classes import add_to_registry
+from odoo_test_helper import FakeModelLoader
+
 from odoo.tools import mute_logger
 
 from odoo.addons.edi_core_oca.tests.common import EDIBackendCommonTestCase
@@ -25,14 +26,10 @@ class EDIDeduplicateTestCase(EDIBackendCommonTestCase):
         # Load fake models
         from odoo.addons.edi_core_oca.tests.fake_models import EdiTestExecution
 
-        add_to_registry(cls.registry, EdiTestExecution)
-        cls.registry._setup_models__(cls.env.cr, ["edi.framework.test.execution"])
-        cls.registry.init_models(
-            cls.env.cr,
-            ["edi.framework.test.execution"],
-            {"models_to_check": True},
-        )
-        cls.addClassCleanup(cls.registry.__delitem__, "edi.framework.test.execution")
+        cls.loader = FakeModelLoader(cls.env, cls.__module__)
+        cls.loader.backup_registry()
+        cls.loader.update_registry((EdiTestExecution,))
+        cls.addClassCleanup(cls.loader.restore_registry)
         cls.model = cls.env["ir.model"].search(
             [("model", "=", "edi.framework.test.execution")]
         )

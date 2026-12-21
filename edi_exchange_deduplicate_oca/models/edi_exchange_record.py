@@ -5,7 +5,7 @@
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 
 from odoo import api, fields, models
-from odoo.fields import Domain
+from odoo.osv.expression import AND
 
 
 class EDIExchangeRecord(models.Model):
@@ -48,10 +48,12 @@ class EDIExchangeRecord(models.Model):
     @api.model
     def _obsolete_records_domain(self):
         """Domain of the obsolete records the autovacuum deletes."""
-        return (
-            Domain("edi_exchange_state", "=", "cancelled")
-            & Domain("deduplicated", "=", True)
-            & Domain("type_id.delete_obsolete_records", "=", True)
+        return AND(
+            [
+                [("edi_exchange_state", "=", "cancelled")],
+                [("deduplicated", "=", True)],
+                [("type_id.delete_obsolete_records", "=", True)],
+            ]
         )
 
     def write(self, vals):
@@ -86,14 +88,12 @@ class EDIExchangeRecord(models.Model):
             self.type_id._deduplicate_get_exchange_record_states()
         )
         return (self.search_count if count else self.search)(
-            Domain(
-                [
-                    ("id", "<", self.id),
-                    ("res_id", "=", self.res_id),
-                    ("model", "=", self.model),
-                    ("type_id", "=", self.type_id.id),
-                    ("edi_exchange_state", "in", edi_exchange_state_to_check),
-                    ("block_obsolescence", "=", False),
-                ],
-            )
+            [
+                ("id", "<", self.id),
+                ("res_id", "=", self.res_id),
+                ("model", "=", self.model),
+                ("type_id", "=", self.type_id.id),
+                ("edi_exchange_state", "in", edi_exchange_state_to_check),
+                ("block_obsolescence", "=", False),
+            ]
         )
