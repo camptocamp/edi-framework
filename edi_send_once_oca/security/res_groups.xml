@@ -6,9 +6,9 @@
 <odoo>
     <record id="group_edi_force_send_once" model="res.groups">
         <field name="name">EDI Force send once</field>
-        <field name="privilege_id" ref="base_edi.res_groups_privilege_edi" />
+        <field name="category_id" ref="base_edi.module_category_edi" />
         <field
-            name="user_ids"
+            name="users"
             eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"
         />
     </record>

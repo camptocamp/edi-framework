@@ -3,9 +3,10 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from unittest import mock
 
+from odoo_test_helper import FakeModelLoader
+
 from odoo import fields
 from odoo.exceptions import AccessError
-from odoo.orm.model_classes import add_to_registry
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -20,19 +21,20 @@ class TestEdiSendOnce(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.loader = FakeModelLoader(cls.env, cls.__module__)
+        cls.loader.backup_registry()
         from .fake_models import EdiSendOnceConsumerTest
 
-        add_to_registry(cls.registry, EdiSendOnceConsumerTest)
-        cls.registry._setup_models__(cls.env.cr, ["edi.send.once.consumer.test"])
-        cls.registry.init_models(
-            cls.env.cr,
-            ["edi.send.once.consumer.test"],
-            {"models_to_check": True},
-        )
-        cls.addClassCleanup(cls.registry.__delitem__, "edi.send.once.consumer.test")
-        cls.sender_model = cls.env["ir.model"].search(
-            [("is_edi_sender", "=", True)], limit=1
-        )
+        cls.loader.update_registry((EdiSendOnceConsumerTest,))
+        cls.addClassCleanup(cls.loader.restore_registry)
+        # Odoo 18 fails the tests on the attributes of models it did not know
+        # when the class was set up: declare the fake model.
+        model_name = EdiSendOnceConsumerTest._name
+        cls.attrs_before[model_name] = {
+            *vars(cls.registry[model_name]),
+            "__annotations__",
+        }
+        cls.sender_model = cls.env.ref("edi_core_oca.model_edi_oca_handler_noop")
         cls.backend_type = cls.env["edi.backend.type"].create(
             {"name": "Test send once", "code": "test_edi_send_once_oca"}
         )
