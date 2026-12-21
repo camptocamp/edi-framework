@@ -4,7 +4,7 @@
 {
     "name": "EDI Stock Picking Batch",
     "summary": "Plug the batches of transfers into the EDI framework",
-    "version": "19.0.1.0.0",
+    "version": "18.0.1.0.0",
     "development_status": "Beta",
     "category": "EDI",
     "license": "LGPL-3",
