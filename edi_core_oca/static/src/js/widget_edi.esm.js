@@ -11,7 +11,7 @@ export class EdiConfigurationWidget extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
     }
-    async onClick(ev, rule) {
+    async onClick(ev, rule, ruleId) {
         ev.preventDefault();
         ev.stopPropagation();
         var typeId = rule.type.id;
@@ -19,7 +19,13 @@ export class EdiConfigurationWidget extends Component {
             this.props.record.resModel,
             "edi_create_exchange_record",
             [[this.props.record.resId], typeId],
-            {context: this.props.record.context}
+            {
+                context: {
+                    ...this.props.record.context,
+                    // JSON keys are strings
+                    edi_exchange_type_rule_id: Number(ruleId),
+                },
+            }
         );
         this.action.doAction(action);
     }
