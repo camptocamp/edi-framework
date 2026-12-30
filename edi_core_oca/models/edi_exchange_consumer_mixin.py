@@ -167,8 +167,13 @@ class EDIExchangeConsumerMixin(models.AbstractModel):
     def _edi_create_exchange_record(self, exchange_type, backend=None, vals=None):
         backend = exchange_type.backend_id or backend
         assert backend
-        vals = vals or {}
+        vals = dict(vals or {})
         vals.update(self._edi_create_exchange_record_vals(exchange_type))
+        # Link an ack to the exchange it answers, also when created manually
+        if "parent_id" not in vals and self._edi_can_generate_ack(
+            exchange_type, force=True
+        ):
+            vals["parent_id"] = self._edi_get_origin().id
         return backend.create_record(exchange_type.code, vals)
 
     def edi_create_exchange_record(self, exchange_type_id):
