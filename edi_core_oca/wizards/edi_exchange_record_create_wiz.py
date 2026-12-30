@@ -18,6 +18,7 @@ class EdiExchangeRecordCreateWiz(models.TransientModel):
 
     def create_edi(self):
         record = self.env[self.model].browse(self.res_id)
+        record._edi_check_form_btn_rule(self.exchange_type_id)
         exchange_record = record._edi_create_exchange_record(
             self.exchange_type_id, self.backend_id
         )

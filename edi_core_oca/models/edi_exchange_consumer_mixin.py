@@ -7,7 +7,7 @@
 
 from lxml import etree
 
-from odoo import api, fields, models
+from odoo import api, exceptions, fields, models
 from odoo.tools import safe_eval
 from odoo.tools.misc import frozendict
 
@@ -173,6 +173,7 @@ class EDIExchangeConsumerMixin(models.AbstractModel):
     def edi_create_exchange_record(self, exchange_type_id):
         self.ensure_one()
         exchange_type = self.env["edi.exchange.type"].browse(exchange_type_id)
+        self._edi_check_form_btn_rule(exchange_type)
         backend = exchange_type.backend_id
         if (
             not backend
@@ -192,6 +193,42 @@ class EDIExchangeConsumerMixin(models.AbstractModel):
             self._manual_notify_edi_generation(exchange_record)
             return exchange_record.get_formview_action()
         return self._edi_get_create_record_wiz_action(exchange_type_id)
+
+    def _edi_check_form_btn_rule(self, exchange_type):
+        """Raise if the form buttons of the type are all disabled for this record.
+
+        The record may have changed since the form was loaded.
+        Types without any form button on this model are not restricted.
+        """
+        self.ensure_one()
+        has_btn_rule = (
+            self.env["edi.exchange.type.rule"]
+            .sudo()
+            .search_count(
+                [
+                    ("type_id", "=", exchange_type.id),
+                    ("model_id.model", "=", self._name),
+                    ("kind", "=", "form_btn"),
+                ],
+                limit=1,
+            )
+        )
+        if not has_btn_rule:
+            return
+        # Don't read `edi_config`: its cached value may be outdated.
+        config = self._edi_get_exchange_type_config()
+        if not any(
+            conf["form"].get("btn") and conf["type"]["id"] == exchange_type.id
+            for conf in config.values()
+        ):
+            raise exceptions.UserError(
+                self.env._(
+                    "%(exchange_type)s is not available for %(record)s anymore. "
+                    "Reload the page and try again.",
+                    exchange_type=exchange_type.sudo().name,
+                    record=self.display_name,
+                )
+            )
 
     def _manual_notify_edi_generation(self, exchange_record):
         # Hook for adding events later on

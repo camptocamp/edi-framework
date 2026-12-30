@@ -9,6 +9,7 @@ from unittest import mock, skipIf
 
 from lxml import etree
 
+from odoo.exceptions import UserError
 from odoo.orm.model_classes import add_to_registry
 from odoo.tests import Form
 
@@ -209,6 +210,46 @@ result = not record._has_exchange_record(exchange_type, exchange_type.backend_id
         self.assertEqual(
             self.consumer_record.exchange_record_ids.type_id, self.exchange_type_new
         )
+
+    def test_form_btn_rule_checked_on_click(self):
+        self.exchange_type_out.rule_ids.kind = "form_btn"
+        # The rule accepts a single exchange per record
+        self.consumer_record.edi_create_exchange_record(self.exchange_type_out.id)
+        with self.assertRaisesRegex(UserError, "not available"):
+            self.consumer_record.edi_create_exchange_record(self.exchange_type_out.id)
+        self.assertEqual(len(self.consumer_record.exchange_record_ids), 1)
+
+    def test_form_btn_rule_one_enabled_is_enough(self):
+        rule = self.exchange_type_out.rule_ids
+        rule.write({"kind": "form_btn", "enable_snippet": "result = False"})
+        rule.copy({"enable_snippet": "result = True"})
+        self.consumer_record.edi_create_exchange_record(self.exchange_type_out.id)
+        self.assertEqual(
+            self.consumer_record.exchange_record_ids.type_id, self.exchange_type_out
+        )
+
+    def test_custom_rule_not_checked_on_click(self):
+        self.exchange_type_out.rule_ids.enable_snippet = "result = False"
+        self.consumer_record.edi_create_exchange_record(self.exchange_type_out.id)
+        self.assertEqual(
+            self.consumer_record.exchange_record_ids.type_id, self.exchange_type_out
+        )
+
+    def test_form_btn_rule_checked_in_wizard(self):
+        rule = self.exchange_type_new.rule_ids
+        rule.kind = "form_btn"
+        action = self.consumer_record.edi_create_exchange_record(
+            self.exchange_type_new.id
+        )
+        wizard = (
+            self.env[action["res_model"]]
+            .with_context(**action["context"])
+            .create({"backend_id": self.backend_02.id})
+        )
+        rule.enable_snippet = "result = False"
+        with self.assertRaisesRegex(UserError, "not available"):
+            wizard.create_edi()
+        self.assertFalse(self.consumer_record.exchange_record_ids)
 
     def test_form(self):
         """Testing that the form has inherited the fields and inserted them.
